@@ -1,10 +1,13 @@
 streamlit>=1.44
 plotly>=5.20
-librosa>=0.10
+librosa==0.10.2.post1
 soundfile>=0.12
 numpy>=1.26
+scipy>=1.13
 torch>=2.2
 torchaudio>=2.2
+torchvision>=0.20
 transformers>=4.51
 accelerate>=0.30
-audiocraft @ git+https://github.com/facebookresearch/audiocraft.git
+sentencepiece>=0.2
+basic-pitch>=0.4
