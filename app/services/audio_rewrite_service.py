@@ -96,20 +96,20 @@ def _render_variant(
 
 def _rewrite_params(target_emotion: str, target_atmosphere: str, variant_name: str) -> dict:
     params = {
-        "pitch_steps": -1.0,
+        "pitch_steps": 0.0,
         "tempo": 0.92,
         "brightness": 0.92,
         "reverb": 0.16,
         "low_shelf": 0.08,
     }
     emotion_map = {
-        "悲伤": {"pitch_steps": -2.0, "tempo": 0.86, "brightness": 0.72, "reverb": 0.30, "low_shelf": 0.12},
-        "欢快": {"pitch_steps": 2.0, "tempo": 1.08, "brightness": 1.18, "reverb": 0.08, "low_shelf": 0.04},
-        "平静": {"pitch_steps": -0.5, "tempo": 0.90, "brightness": 0.82, "reverb": 0.24, "low_shelf": 0.06},
-        "紧张": {"pitch_steps": 1.0, "tempo": 1.05, "brightness": 1.20, "reverb": 0.08, "low_shelf": 0.14},
+        "悲伤": {"pitch_steps": 0.0, "tempo": 0.86, "brightness": 0.72, "reverb": 0.30, "low_shelf": 0.12},
+        "欢快": {"pitch_steps": 0.0, "tempo": 1.08, "brightness": 1.18, "reverb": 0.08, "low_shelf": 0.04},
+        "平静": {"pitch_steps": 0.0, "tempo": 0.90, "brightness": 0.82, "reverb": 0.24, "low_shelf": 0.06},
+        "紧张": {"pitch_steps": 0.0, "tempo": 1.05, "brightness": 1.20, "reverb": 0.08, "low_shelf": 0.14},
         "梦幻": {"pitch_steps": 0.0, "tempo": 0.88, "brightness": 0.78, "reverb": 0.36, "low_shelf": 0.04},
-        "治愈": {"pitch_steps": 0.5, "tempo": 0.96, "brightness": 0.96, "reverb": 0.22, "low_shelf": 0.05},
-        "史诗": {"pitch_steps": -3.0, "tempo": 0.94, "brightness": 1.05, "reverb": 0.18, "low_shelf": 0.18},
+        "治愈": {"pitch_steps": 0.0, "tempo": 0.96, "brightness": 0.96, "reverb": 0.22, "low_shelf": 0.05},
+        "史诗": {"pitch_steps": 0.0, "tempo": 0.94, "brightness": 1.05, "reverb": 0.18, "low_shelf": 0.18},
     }
     params.update(emotion_map.get(target_emotion, {}))
 
@@ -125,14 +125,11 @@ def _rewrite_params(target_emotion: str, target_atmosphere: str, variant_name: s
         params["reverb"] += 0.06
     elif target_atmosphere == "清晨感":
         params["brightness"] *= 1.12
-        params["pitch_steps"] += 0.5
     elif target_atmosphere == "悬疑感":
-        params["pitch_steps"] -= 1.0
         params["brightness"] *= 0.90
         params["low_shelf"] += 0.12
 
     if variant_name == "strong":
-        params["pitch_steps"] *= 1.6
         params["tempo"] = 1.0 + (params["tempo"] - 1.0) * 1.55
         params["brightness"] = 1.0 + (params["brightness"] - 1.0) * 1.7
         params["reverb"] += 0.10
@@ -172,8 +169,9 @@ def _fit_duration(samples: np.ndarray, sample_rate: int, duration_seconds: float
     if len(samples) == 0:
         return np.zeros(target_samples, dtype=np.float32)
     if len(samples) < target_samples:
-        repeats = int(np.ceil(target_samples / len(samples)))
-        samples = np.tile(samples, repeats)
+        padded = np.zeros(target_samples, dtype=np.float32)
+        padded[: len(samples)] = samples
+        return padded
     return samples[:target_samples].astype(np.float32)
 
 
@@ -192,10 +190,10 @@ def _normalize_with_fades(samples: np.ndarray, sample_rate: int) -> np.ndarray:
 def _describe_changes(params: dict, variant_name: str) -> list[str]:
     changes = [
         f"速度缩放为 {params['tempo']:.2f}x",
-        f"整体音高移动 {params['pitch_steps']:.1f} 半音",
+        "不移动整体音高，避免破坏旋律曲线",
         f"音色亮度系数 {params['brightness']:.2f}",
         f"空间残响强度 {params['reverb']:.2f}",
-        "输出固定为 20 秒，不包含未处理的原始提示片段",
+        "输出固定为 15 秒，不循环补齐无效片段",
     ]
     if params["low_shelf"] >= 0.12:
         changes.append("增强低频厚度，突出电影感或张力")

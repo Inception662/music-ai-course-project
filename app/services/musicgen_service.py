@@ -94,7 +94,7 @@ class MusicGenService:
                 generation_prompt=generation_prompt,
                 summary=(
                     "当前为生成接口占位模式，系统已生成 MusicGen 风格控制提示。"
-                    "后续接入真实模型后，这里将输出裁掉原始提示片段后的 20 秒改写音频。"
+                    "后续接入真实模型后，这里将输出裁掉原始提示片段后的 15 秒改写音频。"
                 ),
                 duration_seconds_estimate=output_duration_seconds,
             )
@@ -125,7 +125,7 @@ class MusicGenService:
                 generation_prompt=generation_prompt,
                 summary=(
                     "已使用真实 MusicGen 模型生成音频输出。"
-                    "当前版本采用 audio-prompted generation，并在输出前裁掉原始提示片段，只保留 20 秒改写内容。"
+                    "当前版本采用 audio-prompted generation，并在输出前裁掉原始提示片段，只保留 15 秒改写内容。"
                 ),
                 device=payload.get("device"),
                 duration_seconds_estimate=output_duration_seconds,

@@ -1,6 +1,6 @@
 # NeuroMusic Mirror
 
-面向音乐人工智能课程展示的交互系统，目标是构建一个结合音乐理解、语义解释与情感改写的 Web Demo。
+一个结合音乐理解、语义解释与情感改写的 Web 应用。用户可以上传音乐，查看情绪、氛围和风格分析，并生成目标情绪下的改写版本。
 
 ## 项目简介
 
@@ -10,12 +10,12 @@
 - AI 能否解释音乐为什么呈现这种表达
 - AI 能否在保留原曲部分特征的前提下，对音乐进行情绪化改写
 
-当前系统已经实现：
+当前系统包含：
 
 - `CLAP`
 - `Basic Pitch`
 - `MusicGen`
-- `Streamlit` 多页面交互展示
+- `Streamlit` 多页面交互界面
 
 ## 当前功能
 
@@ -34,8 +34,15 @@
 
 - 使用 `Basic Pitch` 提取旋律摘要
 - 优先使用符号级整段重编配改写
-- 回退时使用 `MusicGen` 做条件生成
+- 回退路径包含稳定音频级改写与 `MusicGen` 条件生成接口
 - 提供 `轻改写版` 和 `强改写版` 两种结果
+
+### 4. 离线高质量改写
+
+- 使用 `tools/offline_rewrite.py` 离线生成 15 秒代表片段改写
+- 主旋律音高顺序和上下行轮廓保持不变
+- 默认保留原曲真实演奏作为主体，通过轻微变速、音色、混响、低频和柔和 pad 做情绪化重混音
+- 输出可直接放入 PPT 或页面素材的 wav 文件
 
 ## 技术结构
 
@@ -53,6 +60,12 @@
 - `Basic Pitch` 旋律转写
 - 规则化整段重编配
 - `MusicGen` 条件生成回退
+
+### 离线生成模块
+
+- `Basic Pitch` / `librosa.pyin` 旋律提取
+- `pretty_midi` MIDI 保存
+- 内置合成与混音器输出 15 秒轻改写版和强改写版
 
 ## 项目结构
 
@@ -94,6 +107,66 @@ streamlit run app/streamlit_app.py
 
 - `http://localhost:8501`
 
+## 离线高质量改写
+
+离线脚本适合在本地电脑或 Google Colab 中运行。它不会依赖 Streamlit 页面，运行后会在 `offline_outputs/` 中生成音频结果。
+
+本地运行：
+
+```bash
+python tools/offline_rewrite.py \
+  --input your_song.wav \
+  --emotion 悲伤 \
+  --atmosphere 回忆感 \
+  --output-dir offline_outputs
+```
+
+如果在 GPU 环境中准备好了 MusicGen 权重，可以尝试可选增强路径：
+
+```bash
+python tools/offline_rewrite.py \
+  --input your_song.wav \
+  --emotion 悲伤 \
+  --atmosphere 回忆感 \
+  --engine musicgen-melody
+```
+
+该路径会尝试生成伴奏/氛围底层，再把锁定主旋律混在最前面；如果 MusicGen 不可用，会自动回到稳定版。
+
+输出文件：
+
+```text
+offline_outputs/
+├── source_15s.wav
+├── melody.mid
+├── analysis_report.json
+├── rewrite_light_15s.wav
+├── rewrite_strong_15s.wav
+└── rewrite_report.json
+```
+
+只运行离线分析，不生成改写音频：
+
+```bash
+python tools/offline_analyze.py \
+  --input your_song.wav \
+  --output-dir offline_outputs
+```
+
+分析结果在：
+
+```text
+offline_outputs/analysis_report.json
+```
+
+如果本地环境不方便配置，推荐打开：
+
+```text
+notebooks/offline_rewrite_colab.ipynb
+```
+
+在 Google Colab 中上传音乐并运行全部单元即可下载生成结果。
+
 ## 云端部署
 
 推荐部署到 `Streamlit Community Cloud`。官方文档说明，创建应用时选择你的 GitHub 仓库、分支和入口文件即可；入口文件可以放在子目录中。部署入口可填：
@@ -116,7 +189,7 @@ streamlit run app/streamlit_app.py
 - `packages.txt`
 - `.streamlit/config.toml`
 
-这几个文件已经为云端准备好了。展示模式已经内置静态交互预览，不依赖 `data/presentation_assets` 中的音频或 JSON 素材；汇报中的真实音频和结果可以直接放到 PPT 中展示。官方文档还说明：
+这几个文件已经为云端准备好了。官方文档还说明：
 
 - Community Cloud 支持从 GitHub 一键部署
 - 资源有上限，约为 `0.078-2 CPU`、`690MB-2.7GB RAM`
@@ -133,9 +206,8 @@ streamlit run app/streamlit_app.py
 
 - `CLAP` 和 `MusicGen` 首次运行时会下载模型权重
 - 在没有合适 GPU 的情况下，推理和生成会走 CPU，因此速度会偏慢
-- 改写模块当前更适合做片段级演示，而不是长时整曲改编
+- 改写模块当前聚焦 15 秒代表片段，而不是长时整曲改编
 - Streamlit Community Cloud 是免费方案，但资源有限，重模型路径可能会自动回退到轻量逻辑
-- 展示模式只用于稳定打开页面和演示交互按钮；实时模式才会调用上传、分析、问答和改写链路
 
 ## 当前版本说明
 
@@ -146,4 +218,4 @@ streamlit run app/streamlit_app.py
 - 启动说明
 - 依赖清单
 
-演讲稿、过程文档、缓存文件、模型输出文件不包含在仓库中。
+缓存文件和模型输出文件不建议提交到仓库中。

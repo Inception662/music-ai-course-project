@@ -10,7 +10,7 @@ import soundfile as sf
 from scipy.signal import sawtooth
 
 TARGET_SR = 32000
-TARGET_DURATION_SECONDS = 20.0
+TARGET_DURATION_SECONDS = 15.0
 DEMO_OUTPUT_DIR = Path(__file__).resolve().parents[2] / "data" / "demo_outputs"
 
 SCALE_LIBRARY = {
@@ -95,8 +95,8 @@ def _render_variant(
     sf.write(output_path, waveform, TARGET_SR)
 
     summary = (
-        f"使用基于 MIDI 的规则化情感改写生成 {('轻改写版' if variant_name == 'light' else '强改写版')}。"
-        f" 该版本通过速度、调式映射、音区偏移、伴奏织体和空间感变化来强化目标情绪。"
+        f"使用基于 MIDI 的旋律锁定改写生成 {('轻改写版' if variant_name == 'light' else '强改写版')}。"
+        " 该版本保留主旋律音高顺序和上下行轮廓，只通过和声、伴奏织体、音色和空间感强化目标情绪。"
     )
     applied_changes = _describe_applied_changes(params, variant_name)
     return SymbolicRewriteResult(
@@ -212,19 +212,10 @@ def _emotion_params(
 
 def _transform_notes(notes: list[dict], params: dict, root_pitch_class: int) -> list[dict]:
     transformed = []
-    scale = SCALE_LIBRARY[params["scale"]]
     for note in notes:
-        start = note["start"] * params["time_stretch"]
-        duration = max(0.08, (note["end"] - note["start"]) * params["time_stretch"])
-        pitch = note["pitch"]
-
-        # Preserve some contour while moving toward the target tonal space.
-        shifted_pitch = pitch + params["pitch_shift"]
-        snapped_pitch = _snap_to_scale(shifted_pitch, root_pitch_class, scale)
-        preserve_mix = params["preserve_amount"]
-        final_pitch = int(round(pitch * preserve_mix + snapped_pitch * (1.0 - preserve_mix)))
-        final_pitch = int(np.clip(final_pitch, 36, 92))
-
+        start = note["start"]
+        duration = max(0.08, note["end"] - note["start"])
+        final_pitch = int(np.clip(note["pitch"], 36, 92))
         velocity = int(np.clip(note["velocity"] * (0.8 + params["rewrite_strength"] * 0.4), 40, 120))
         transformed.append(
             {
@@ -250,10 +241,24 @@ def _snap_to_scale(pitch: int, root_pitch_class: int, allowed_pitch_classes: set
 def _fit_to_duration(notes: list[dict], target_duration: float) -> list[dict]:
     if not notes:
         return notes
+    return [
+        {
+            **note,
+            "end": min(note["end"], target_duration),
+        }
+        for note in notes
+        if note["start"] < target_duration and note["end"] > 0
+    ]
+
+
+def _fit_to_duration_with_scaling(notes: list[dict], target_duration: float) -> list[dict]:
+    if not notes:
+        return notes
     total_duration = max(note["end"] for note in notes)
-    if total_duration >= target_duration * 0.92:
-        scale = target_duration / total_duration
-        return [
+    if total_duration <= target_duration:
+        return _fit_to_duration(notes, target_duration)
+    scale = target_duration / total_duration
+    return [
             {
                 **note,
                 "start": note["start"] * scale,
@@ -261,25 +266,6 @@ def _fit_to_duration(notes: list[dict], target_duration: float) -> list[dict]:
             }
             for note in notes
         ]
-
-    looped = []
-    offset = 0.0
-    source_duration = max(total_duration, 0.5)
-    while offset < target_duration:
-        for note in notes:
-            start = note["start"] + offset
-            end = note["end"] + offset
-            if start >= target_duration:
-                break
-            looped.append(
-                {
-                    **note,
-                    "start": start,
-                    "end": min(end, target_duration),
-                }
-            )
-        offset += source_duration
-    return looped
 
 
 def _render_waveform(melody_notes: list[dict], root_pitch_class: int, params: dict, duration_seconds: float) -> np.ndarray:
@@ -481,16 +467,10 @@ def _describe_applied_changes(params: dict, variant_name: str) -> list[str]:
         "minor": "调式映射到小调色彩",
         "suspense": "调式映射到悬疑音阶",
     }
-    waveform_map = {
-        "sine": "主旋律改为更柔和的正弦音色",
-        "triangle": "主旋律改为更朦胧的三角波音色",
-        "saw": "主旋律改为更尖锐明亮的锯齿波音色",
-    }
     changes = [
-        f"整段速度缩放为 {params['time_stretch']:.2f}x",
-        scale_map.get(params["scale"], "调式重新映射"),
-        f"整体音高偏移 {params['pitch_shift']} 半音",
-        waveform_map.get(params["melody_waveform"], "主旋律音色发生变化"),
+        "主旋律音高顺序和上下行轮廓保持不变",
+        scale_map.get(params["scale"], "伴奏调式重新映射"),
+        "不循环补齐旋律片段，输出只保留真实 15 秒结构",
     ]
     if params["drone_gain"] >= 0.18:
         changes.append("增强低频持续音，强化氛围底色")

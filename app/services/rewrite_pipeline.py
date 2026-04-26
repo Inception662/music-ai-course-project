@@ -34,7 +34,7 @@ def build_rewrite_plan(
         "rewrite_strength": rewrite_strength,
         "preserve_amount": preserve_amount,
         "generation_mode": generation_mode,
-        "demo_mode": "30 秒上传内的经典片段改写 demo",
+        "rewrite_mode": "30 秒上传内的 15 秒代表片段改写",
         "max_input_seconds": MAX_DURATION_SECONDS,
         "rewrite_output_seconds": GENERATED_REWRITE_SECONDS,
         "tempo_shift": "-12%",
