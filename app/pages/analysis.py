@@ -10,6 +10,7 @@ if str(APP_DIR) not in sys.path:
 from config import SUPPORTED_AUDIO_TYPES
 from services.analysis_pipeline import run_analysis
 from services.explanation_pipeline import answer_music_question
+from services.presentation_demo import build_demo_analysis_result, build_demo_qa_result
 from utils.charts import render_emotion_radar
 from utils.ui import apply_base_style, render_card, render_pills
 
@@ -18,7 +19,19 @@ apply_base_style()
 st.title("Analysis")
 st.caption("音乐情感、氛围与风格解析")
 
-uploaded_file = st.file_uploader("上传音乐文件", type=SUPPORTED_AUDIO_TYPES)
+mode = st.radio(
+    "页面模式",
+    ["presentation", "live"],
+    format_func=lambda value: "展示模式" if value == "presentation" else "实时模式",
+    horizontal=True,
+    index=0,
+)
+
+uploaded_file = None
+if mode == "live":
+    uploaded_file = st.file_uploader("上传音乐文件", type=SUPPORTED_AUDIO_TYPES)
+else:
+    st.info("当前为展示模式：按钮和交互流程可直接点击，不读取展示素材，也不执行现场模型推理。")
 
 if "analysis_result" not in st.session_state:
     st.session_state.analysis_result = None
@@ -44,17 +57,27 @@ if uploaded_file is not None:
     st.audio(uploaded_file)
 
 if run_button:
-    if uploaded_file is None:
+    if mode == "presentation":
+        st.session_state.analysis_result = build_demo_analysis_result(analyze_mode)
+        st.session_state.analysis_file_name = "presentation_demo.wav"
+        st.session_state.qa_result = None
+    elif uploaded_file is None:
         st.error("请先上传音频。")
     else:
-        with st.spinner("正在分析音乐特征并执行 CLAP 文本匹配..."):
-            result = run_analysis(uploaded_file.name, uploaded_file.getvalue(), analyze_mode)
-        st.session_state.analysis_result = result
-        st.session_state.analysis_file_name = uploaded_file.name
-        st.session_state.qa_result = None
+        try:
+            with st.spinner("正在分析音乐特征并执行 CLAP 文本匹配..."):
+                result = run_analysis(uploaded_file.name, uploaded_file.getvalue(), analyze_mode)
+            st.session_state.analysis_result = result
+            st.session_state.analysis_file_name = uploaded_file.name
+            st.session_state.qa_result = None
+        except Exception as exc:
+            st.session_state.analysis_result = None
+            st.session_state.qa_result = None
+            st.error(f"分析链路暂时不可用：{exc}")
 
 result = st.session_state.analysis_result
-if result and uploaded_file is not None and st.session_state.analysis_file_name == uploaded_file.name:
+live_result_ready = uploaded_file is not None and st.session_state.analysis_file_name == uploaded_file.name
+if result and (mode == "presentation" or live_result_ready):
         col1, col2, col3 = st.columns(3)
         col1.metric("情感标签", result["emotion"])
         col2.metric("氛围标签", result["atmosphere"])
@@ -94,8 +117,19 @@ if result and uploaded_file is not None and st.session_state.analysis_file_name 
             value="为什么这段音乐听起来更像电影结尾？",
         )
         if st.button("生成回答", use_container_width=True):
-            with st.spinner("正在组织分析上下文并生成回答..."):
-                st.session_state.qa_result = answer_music_question(result, user_question, uploaded_file.getvalue())
+            if mode == "presentation":
+                st.session_state.qa_result = build_demo_qa_result(result, user_question)
+            else:
+                try:
+                    with st.spinner("正在组织分析上下文并生成回答..."):
+                        st.session_state.qa_result = answer_music_question(result, user_question, uploaded_file.getvalue())
+                except Exception as exc:
+                    st.session_state.qa_result = {
+                        "answer": f"问答链路暂时不可用：{exc}",
+                        "provider": "error",
+                        "used_fallback": True,
+                        "prompt": "",
+                    }
         if st.session_state.qa_result:
             qa_result = st.session_state.qa_result
             st.markdown(qa_result["answer"])

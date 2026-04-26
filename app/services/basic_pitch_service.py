@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
 import tempfile
 from dataclasses import dataclass
 from hashlib import sha256
@@ -11,10 +12,7 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 BASIC_PITCH_CACHE_DIR = PROJECT_ROOT / "data" / "cache" / "basic_pitch"
-PYENV_PYTHON = os.getenv(
-    "MUSIC_AI_PYTHON",
-    "/home/shaomy/.pyenv/versions/music_ai_course/bin/python",
-)
+PYENV_PYTHON = os.getenv("MUSIC_AI_PYTHON", sys.executable)
 BASIC_PITCH_TIMEOUT_SECONDS = int(os.getenv("BASIC_PITCH_TIMEOUT_SECONDS", "300"))
 
 
@@ -89,7 +87,10 @@ def _run_subprocess(audio_path: str, midi_path: Path) -> dict:
         check=True,
         timeout=BASIC_PITCH_TIMEOUT_SECONDS,
     )
-    return json.loads(completed.stdout)
+    try:
+        return json.loads(completed.stdout)
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"Basic Pitch returned invalid JSON: {completed.stderr or completed.stdout}") from exc
 
 
 def _build_cache_key(file_bytes: bytes) -> str:
@@ -105,7 +106,10 @@ def _load_cached(cache_key: str) -> BasicPitchResult | None:
     path = _cache_meta_path(cache_key)
     if not path.exists():
         return None
-    payload = json.loads(path.read_text(encoding="utf-8"))
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
     return BasicPitchResult(
         provider=payload["provider"],
         used_fallback=payload["used_fallback"],

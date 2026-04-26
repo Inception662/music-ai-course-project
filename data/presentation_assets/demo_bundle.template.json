@@ -1,0 +1,105 @@
+{
+  "analysis": {
+    "audio_path": "analysis_source.wav",
+    "result": {
+      "emotion": "悲伤",
+      "atmosphere": "电影感",
+      "style": "钢琴抒情",
+      "confidence": "0.86",
+      "summary_lines": [
+        "低速与弱起伏塑造了克制表达",
+        "小调色彩增强了消极情感倾向",
+        "较暗的音色和较长混响带来电影式空间感"
+      ],
+      "dimensions": {
+        "Valence": 0.28,
+        "Arousal": 0.34,
+        "Warmth": 0.52,
+        "Tension": 0.47,
+        "Brightness": 0.25
+      },
+      "explanation": "这段音乐整体偏低唤醒、低积极性，速度较慢，小调色彩明确，音色亮度偏低，并带有一定空间残响，因此听感更接近悲伤而克制的电影段落。",
+      "features": {
+        "tempo": 71.4,
+        "rms_energy": 0.092,
+        "spectral_centroid": 1140.3,
+        "bandwidth": 1572.8,
+        "zero_crossing_rate": 0.041
+      },
+      "clap_result": {
+        "top_display": "电影结尾 / 情绪叙事",
+        "provider": "clap",
+        "cache_hit": true,
+        "used_fallback": false,
+        "scores": [
+          {
+            "display": "电影结尾 / 情绪叙事",
+            "score": 0.82
+          },
+          {
+            "display": "雨夜孤独 / 回忆感",
+            "score": 0.77
+          },
+          {
+            "display": "悲伤钢琴 / 低唤醒抒情",
+            "score": 0.73
+          }
+        ]
+      }
+    },
+    "qa_result": {
+      "question": "为什么这段音乐听起来更像电影结尾？",
+      "answer": "因为它并不是通过极端激烈的节奏来表达情绪，而是通过较慢速度、小调色彩、稀疏织体和较长残响，形成一种带有叙事收束感的空间氛围，所以更接近电影结尾式的情绪表达。",
+      "provider": "presentation_demo",
+      "used_fallback": false,
+      "prompt": "Demo mode prewritten answer."
+    }
+  },
+  "rewrite": {
+    "source_audio_path": "rewrite_source.wav",
+    "segment_caption": "系统自动选取原曲中更有代表性的片段：42.0s - 57.0s / 原曲总长 182.4s",
+    "controls": {
+      "target_emotion": "悲伤",
+      "target_atmosphere": "回忆感",
+      "rewrite_strength": 0.75,
+      "preserve_amount": 0.65,
+      "generation_mode": "presentation",
+      "demo_mode": "片段级整段改写展示"
+    },
+    "source_summary": "原曲整体偏明亮、节奏相对平稳，旋律线条清晰，风格更接近抒情钢琴或电影配乐中的温暖段落。",
+    "rewrite_summary": "目标是把原曲代表片段重构为更悲伤、更具回忆感的版本。展示模式下不现场生成，而是直接播放预先产出的整段改写音频。",
+    "transcription_summary": "detected melody with 36 notes, average pitch 64.1, pitch range 55 to 76, average note duration 0.38 seconds",
+    "variants": {
+      "light": {
+        "provider": "presentation_demo",
+        "used_fallback": false,
+        "status": "generated",
+        "audio_path": "rewrite_light.wav",
+        "summary": "轻改写版保留了原旋律身份，但整体速度更慢，亮度更低，空间感更强。",
+        "generation_prompt": "Keep the original melodic identity clear, move toward a sad and nostalgic cinematic version with softer tone and wider reverb.",
+        "applied_changes": [
+          "整段速度略微放慢",
+          "调式转向更明显的小调色彩",
+          "主旋律音色更柔和",
+          "增强和声铺底与空间感",
+          "轻改写版优先保留原曲旋律身份"
+        ]
+      },
+      "strong": {
+        "provider": "presentation_demo",
+        "used_fallback": false,
+        "status": "generated",
+        "audio_path": "rewrite_strong.wav",
+        "summary": "强改写版进一步降低亮度并加重低频持续音，情绪偏移更明显。",
+        "generation_prompt": "Make the emotional shift obvious: darker, slower, more nostalgic, stronger drone and pad, clearly transformed into a sad cinematic memory cue.",
+        "applied_changes": [
+          "整段速度进一步放慢",
+          "整体音高重映射到更暗的小调色彩",
+          "增强低频持续音与和声铺底",
+          "扩大空间感和残响尾部",
+          "强改写版进一步放大情绪偏移和编配对比"
+        ]
+      }
+    }
+  }
+}

@@ -17,10 +17,10 @@ def main() -> None:
     parser.add_argument("--prompt", required=True)
     parser.add_argument("--output", required=True)
     parser.add_argument("--model-name", default="facebook/musicgen-small")
-    parser.add_argument("--max-new-tokens", type=int, default=128)
+    parser.add_argument("--max-new-tokens", type=int, default=400)
     parser.add_argument("--guidance-scale", type=float, default=3.0)
     parser.add_argument("--audio-prompt", default=None)
-    parser.add_argument("--audio-prompt-seconds", type=float, default=4.0)
+    parser.add_argument("--audio-prompt-seconds", type=float, default=8.0)
     args = parser.parse_args()
 
     device = "cuda" if torch.cuda.is_available() else "cpu"

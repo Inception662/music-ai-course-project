@@ -15,6 +15,8 @@ apply_base_style()
 st.title(APP_TITLE)
 st.caption(APP_SUBTITLE)
 
+st.info("展示模式已改为内置交互预览：页面可以直接打开并点击完整流程，不依赖展示素材文件。")
+
 col1, col2 = st.columns([1.2, 1])
 
 with col1:
@@ -30,7 +32,7 @@ with col1:
 with col2:
     render_card(
         "模型组合",
-        "`MERT` 负责音乐理解，`CLAP` 负责音频-文本语义对齐，`Qwen2-Audio` 负责解释与问答，`MusicGen` 负责音乐重构。",
+        "`Librosa` 负责基础音频特征，`CLAP` 负责音频-文本语义对齐，`Basic Pitch` 负责旋律转写，`MusicGen` 和规则化符号改写负责音乐重构。",
     )
 
 st.divider()
@@ -50,4 +52,4 @@ st.divider()
 
 st.subheader("当前开发状态")
 st.success("分析页已接入真实音频特征提取与 CLAP 文本匹配。")
-st.warning("重构页当前仍以 MusicGen 接口占位为主，适合展示控制逻辑与后续扩展方向。")
+st.success("重构页已支持片段级规则化改写，并可切换到展示模式进行静态交互预览。")

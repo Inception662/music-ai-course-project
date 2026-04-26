@@ -9,6 +9,7 @@ DATA_DIR = BASE_DIR / "data"
 DEMO_INPUT_DIR = DATA_DIR / "demo_inputs"
 DEMO_OUTPUT_DIR = DATA_DIR / "demo_outputs"
 CACHE_DIR = DATA_DIR / "cache"
+PRESENTATION_ASSETS_DIR = DATA_DIR / "presentation_assets"
 
 SUPPORTED_AUDIO_TYPES = ["wav", "mp3", "ogg", "m4a"]
 

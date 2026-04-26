@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
 import tempfile
 from dataclasses import dataclass
 from hashlib import sha256
@@ -11,10 +12,7 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 CACHE_DIR = PROJECT_ROOT / "data" / "cache" / "clap"
-PYENV_PYTHON = os.getenv(
-    "MUSIC_AI_PYTHON",
-    "/home/shaomy/.pyenv/versions/music_ai_course/bin/python",
-)
+PYENV_PYTHON = os.getenv("MUSIC_AI_PYTHON", sys.executable)
 CLAP_TIMEOUT_SECONDS = int(os.getenv("CLAP_TIMEOUT_SECONDS", "90"))
 
 LABEL_LIBRARY = [
@@ -124,7 +122,10 @@ def _run_clap_subprocess(audio_path: str, labels: list[str]) -> dict:
         check=True,
         timeout=CLAP_TIMEOUT_SECONDS,
     )
-    return json.loads(completed.stdout)
+    try:
+        return json.loads(completed.stdout)
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"CLAP returned invalid JSON: {completed.stderr or completed.stdout}") from exc
 
 
 def _build_cache_key(file_bytes: bytes, labels: list[str]) -> str:
@@ -143,7 +144,10 @@ def _load_cached_result(cache_key: str) -> ClapMatchResult | None:
     path = _cache_path(cache_key)
     if not path.exists():
         return None
-    payload = json.loads(path.read_text(encoding="utf-8"))
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
     return ClapMatchResult(
         top_label=payload["top_label"],
         top_display=payload["top_display"],
